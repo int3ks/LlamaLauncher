@@ -61,8 +61,8 @@ android {
         minSdk = 30  
         // 34 statt 36: kein erzwungenes Edge-to-Edge / Predictive Back (der Code kommt aber mit beidem klar)
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         
         vectorDrawables { 
             useSupportLibrary = true
