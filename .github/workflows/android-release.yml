@@ -96,7 +96,7 @@ jobs:
           git add app/build.gradle.kts
           git commit -m "chore: release $VERSION_NAME"
           git tag "$TAG"
-          git push origin HEAD:main
+          git push origin HEAD:refs/heads/main
           git push origin "$TAG"
 
       - name: Upload APK artifact
