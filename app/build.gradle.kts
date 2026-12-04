@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.io.FileInputStream
+import java.util.Base64
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,21 +8,32 @@ plugins {
 
 val keystorePropsFile = rootProject.file("release.properties")
 val keystoreProps = Properties()
-
 if (keystorePropsFile.exists()) {
-    keystoreProps.load(FileInputStream(keystorePropsFile))
+    FileInputStream(keystorePropsFile).use { keystoreProps.load(it) }
 }
 
-val hasValidSigningProps = keystorePropsFile.exists().also { exists ->
-    if (exists) {
-        FileInputStream(keystorePropsFile).use { keystoreProps.load(it) }
-    }
-}.let {
-    listOf("storeFile", "storePassword", 
-            "keyAlias", "keyPassword").all { key ->
-        keystoreProps[key] != null
-    }
+val signingKeyBase64 = System.getenv("SIGNING_KEY_BASE64")
+val signingKeyFile = rootProject.file("release-key.jks")
+if (!signingKeyBase64.isNullOrBlank()) {
+    signingKeyFile.writeBytes(Base64.getDecoder().decode(signingKeyBase64))
 }
+
+val signingStoreFile = if (!signingKeyBase64.isNullOrBlank()) {
+    signingKeyFile
+} else {
+    keystoreProps.getProperty("storeFile")?.let { rootProject.file(it) }
+}
+val signingStorePassword = System.getenv("SIGNING_STORE_PASSWORD")
+    ?: keystoreProps.getProperty("storePassword")
+val signingKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
+    ?: keystoreProps.getProperty("keyAlias")
+val signingKeyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+    ?: keystoreProps.getProperty("keyPassword")
+
+val hasValidSigningProps = signingStoreFile?.exists() == true &&
+    !signingStorePassword.isNullOrBlank() &&
+    !signingKeyAlias.isNullOrBlank() &&
+    !signingKeyPassword.isNullOrBlank()
 
 
 android {
@@ -36,10 +48,10 @@ android {
     signingConfigs {
         if (hasValidSigningProps) {
             create("release") {
-                storeFile = rootProject.file(keystoreProps["storeFile"] as String)
-                storePassword = keystoreProps["storePassword"] as String
-                keyAlias = keystoreProps["keyAlias"] as String
-                keyPassword = keystoreProps["keyPassword"] as String
+                storeFile = signingStoreFile
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
             }
         }
     }
@@ -49,8 +61,8 @@ android {
         minSdk = 30  
         // 34 statt 36: kein erzwungenes Edge-to-Edge / Predictive Back (der Code kommt aber mit beidem klar)
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         
         vectorDrawables { 
             useSupportLibrary = true
