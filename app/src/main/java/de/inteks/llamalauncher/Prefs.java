@@ -60,7 +60,7 @@ final class Prefs {
         sp(c).edit().putString("language", lang).commit(); // sofort, die Activity wird gleich neu aufgebaut
     }
 
-    static boolean autostart(Context c) {
+    static int colorScheme(Context c) {\n        return sp(c).getInt("colorScheme", 0);\n    }\n\n    static void setColorScheme(Context c, int value) {\n        sp(c).edit().putInt("colorScheme", Math.max(0, Math.min(4, value))).apply();\n    }\n\n    static boolean autostart(Context c) {
         return sp(c).getBoolean("autostart", false);
     }
 
