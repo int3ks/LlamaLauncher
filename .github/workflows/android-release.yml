@@ -45,16 +45,16 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LlamaLauncher-v1.1
+          name: LlamaLauncher-v1.2
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && 'v1.1' || github.ref_name }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.2' }}
           target_commitish: main
-          name: LlamaLauncher v1.1
+          name: LlamaLauncher v1.2
           generate_release_notes: true
           files: app/build/outputs/apk/release/*.apk
           overwrite_files: true
