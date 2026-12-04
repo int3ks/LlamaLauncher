@@ -197,4 +197,13 @@
         <item>3 – llama.cpp-Standard</item>
         <item>4 – sehr ausführlich</item>
     </string-array>
+    <string name="label_color_scheme">Farbschema</string>
+    <string name="hint_color_scheme">Ändert die Akzentfarbe von Überschriften und App-Titel. Wird nach dem Neuaufbau der Oberfläche angewendet.</string>
+    <string-array name="color_scheme_labels">
+        <item>Gold (Standard)</item>
+        <item>Blau</item>
+        <item>Grün</item>
+        <item>Violett</item>
+        <item>Orange</item>
+    </string-array>
 </resources>
