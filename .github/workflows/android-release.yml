@@ -2,28 +2,81 @@ name: Android Release
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*"
 
 permissions:
   contents: write
+
+concurrency:
+  group: llamalauncher-release
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Automatically increment version and create tag
+        id: version
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          path = Path("app/build.gradle.kts")
+          content = path.read_text(encoding="utf-8")
+
+          code_match = re.search(r"(?m)^\\s*versionCode\\s*=\\s*(\\d+)\\s*$", content)
+          name_match = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([0-9]+(?:\\.[0-9]+)*)"', content)
+          if not code_match or not name_match:
+              raise SystemExit("Could not read versionCode/versionName from app/build.gradle.kts")
+
+          new_code = int(code_match.group(1)) + 1
+          parts = [int(part) for part in name_match.group(1).split(".")]
+          parts[-1] += 1
+          new_name = ".".join(map(str, parts))
+
+          content = re.sub(r"(?m)^(\\s*versionCode\\s*=\\s*)\\d+(\\s*)$",
+                           lambda m: m.group(1) + str(new_code) + m.group(2), content, count=1)
+          content = re.sub(r'(?m)^(\\s*versionName\\s*=\\s*")[0-9]+(?:\\.[0-9]+)*(".*)$',
+                           lambda m: m.group(1) + new_name + m.group(2), content, count=1)
+          path.write_text(content, encoding="utf-8")
+
+          with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"code={new_code}\\n")
+              output.write(f"name={new_name}\\n")
+          PY
+
+          TAG="v${{ steps.version.outputs.name }}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; refusing to overwrite it."
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "chore: release ${{ steps.version.outputs.name }}"
+          git tag "$TAG"
+          git push origin HEAD:main
+          git push origin "$TAG"
+
+          echo "Created release version ${{ steps.version.outputs.name }} (versionCode ${{ steps.version.outputs.code }})"
+
       - name: Check signing secrets
         env:
           SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
@@ -35,6 +88,7 @@ jobs:
           test -n "$SIGNING_STORE_PASSWORD" || (echo "Missing SIGNING_STORE_PASSWORD" && exit 1)
           test -n "$SIGNING_KEY_ALIAS" || (echo "Missing SIGNING_KEY_ALIAS" && exit 1)
           test -n "$SIGNING_KEY_PASSWORD" || (echo "Missing SIGNING_KEY_PASSWORD" && exit 1)
+
       - name: Build signed release APK
         env:
           SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
@@ -42,19 +96,20 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LlamaLauncher-v1.2
+          name: LlamaLauncher-v${{ steps.version.outputs.name }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.2' }}
+          tag_name: v${{ steps.version.outputs.name }}
           target_commitish: main
-          name: LlamaLauncher v1.2
+          name: LlamaLauncher v${{ steps.version.outputs.name }}
           generate_release_notes: true
           files: app/build/outputs/apk/release/*.apk
           overwrite_files: true
