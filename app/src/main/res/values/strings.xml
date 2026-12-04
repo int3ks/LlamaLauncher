@@ -199,12 +199,9 @@
         <item>4 - very detailed</item>
     </string-array>
     <string name="label_color_scheme">Color scheme</string>
-    <string name="hint_color_scheme">Changes the accent color of headings and the app title. Applies after rebuilding the screen.</string>
+    <string name="hint_color_scheme">Changes the background, surfaces, input fields, buttons and text colors throughout the app.</string>
     <string-array name="color_scheme_labels">
-        <item>Gold (default)</item>
-        <item>Blue</item>
-        <item>Green</item>
-        <item>Purple</item>
-        <item>Orange</item>
+        <item>Gold Light (default)</item><item>Blue Light</item><item>Green Light</item><item>Purple Light</item><item>Orange Light</item>
+        <item>Midnight</item><item>Graphite</item><item>Ocean Dark</item><item>Forest Dark</item><item>Plum Dark</item><item>Rose Light</item><item>Teal Light</item>
     </string-array>
 </resources>
