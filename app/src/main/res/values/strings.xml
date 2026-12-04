@@ -198,4 +198,13 @@
         <item>3 - llama.cpp default</item>
         <item>4 - very detailed</item>
     </string-array>
+    <string name="label_color_scheme">Color scheme</string>
+    <string name="hint_color_scheme">Changes the accent color of headings and the app title. Applies after rebuilding the screen.</string>
+    <string-array name="color_scheme_labels">
+        <item>Gold (default)</item>
+        <item>Blue</item>
+        <item>Green</item>
+        <item>Purple</item>
+        <item>Orange</item>
+    </string-array>
 </resources>
