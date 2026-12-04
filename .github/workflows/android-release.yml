@@ -29,7 +29,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Automatically increment version and create tag
+      - name: Automatically increment version
         id: version
         shell: bash
         run: |
@@ -40,8 +40,8 @@ jobs:
 
           path = Path("app/build.gradle.kts")
           content = path.read_text(encoding="utf-8")
-          code_match = re.search(r"(?m)^\s*versionCode\s*=\s*(\d+)\s*$", content)
-          name_match = re.search(r'(?m)^\s*versionName\s*=\s*"([0-9]+(?:\.[0-9]+)*)"', content)
+          code_match = re.search(r"(?m)^\\s*versionCode\\s*=\\s*(\\d+)\\s*$", content)
+          name_match = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([0-9]+(?:\\.[0-9]+)*)"', content)
           if not code_match or not name_match:
               raise SystemExit("Could not read versionCode/versionName from app/build.gradle.kts")
 
@@ -50,34 +50,17 @@ jobs:
           parts[-1] += 1
           new_name = ".".join(map(str, parts))
 
-          content = re.sub(r"(?m)^(\s*versionCode\s*=\s*)\d+(\s*)$",
+          content = re.sub(r"(?m)^(\\s*versionCode\\s*=\\s*)\\d+(\\s*)$",
                            lambda m: m.group(1) + str(new_code) + m.group(2), content, count=1)
-          content = re.sub(r'(?m)^(\s*versionName\s*=\s*")[0-9]+(?:\.[0-9]+)*(".*)$',
+          content = re.sub(r'(?m)^(\\s*versionName\\s*=\\s*")[0-9]+(?:\\.[0-9]+)*(".*)$',
                            lambda m: m.group(1) + new_name + m.group(2), content, count=1)
           path.write_text(content, encoding="utf-8")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"code={new_code}\n")
-              output.write(f"name={new_name}\n")
+              output.write(f"code={new_code}\\n")
+              output.write(f"name={new_name}\\n")
           PY
-
-          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
-          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)
-          TAG="v$VERSION_NAME"
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "Tag $TAG already exists; refusing to overwrite it."
-            exit 1
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/build.gradle.kts
-          git commit -m "chore: release $VERSION_NAME"
-          git tag "$TAG"
-          git push origin HEAD:main
-          git push origin "$TAG"
-
-          echo "Created release version $VERSION_NAME (versionCode $VERSION_CODE)"
+          echo "Building version ${{ steps.version.outputs.name }} (versionCode ${{ steps.version.outputs.code }})"
 
       - name: Check signing secrets
         env:
@@ -98,6 +81,23 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
+
+      - name: Commit version bump and create tag
+        shell: bash
+        run: |
+          VERSION_NAME="${{ steps.version.outputs.name }}"
+          TAG="v$VERSION_NAME"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; refusing to overwrite it."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "chore: release $VERSION_NAME"
+          git tag "$TAG"
+          git push origin HEAD:main
+          git push origin "$TAG"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
