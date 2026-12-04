@@ -65,7 +65,7 @@ final class Prefs {
     }
 
     static void setColorScheme(Context c, int value) {
-        sp(c).edit().putInt("colorScheme", Math.max(0, Math.min(4, value))).apply();
+        sp(c).edit().putInt("colorScheme", Math.max(0, Math.min(11, value))).apply();
     }
 
     static boolean autostart(Context c) {
