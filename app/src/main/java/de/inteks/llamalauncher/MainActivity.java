@@ -110,7 +110,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
     private EditText etCache, etCheckpoints, etDraftN, etExtra;
     private EditText etModelDir, etServer, etLog, etPort;
     private CheckBox cbDraftCpu, cbAutostart;
-    private Spinner spLanguage;
+    private Spinner spLanguage, spColorScheme;
     private View mtpOptions, loraOptions;
     private TextView modelInfo, mtpNote, loraNote, reasoningNote, cmdPreview;
 
@@ -273,6 +273,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(12), 0, dp(4), 0);
         TextView appTitle = new TextView(this);
+        appTitle.setTextColor(accentColor());
         appTitle.setText(getString(R.string.app_name) + "   ");
         appTitle.setTextSize(16);
         appTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -548,6 +549,17 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
 
         // --- App ---
         c.addView(title(getString(R.string.title_app)));
+        spColorScheme = new Spinner(this);
+        spColorScheme.setAdapter(adapter(new ArrayList<>(Arrays.asList(getResources().getStringArray(R.array.color_scheme_labels)))));
+        spColorScheme.setSelection(Math.max(0, Math.min(4, Prefs.colorScheme(this))), false);
+        spColorScheme.setOnItemSelectedListener(new SimpleSelect(() -> {
+            int selected = spColorScheme.getSelectedItemPosition();
+            if (selected != Prefs.colorScheme(this)) {
+                Prefs.setColorScheme(this, selected);
+                recreate();
+            }
+        }));
+        field(c, R.string.label_color_scheme, spColorScheme, R.string.hint_color_scheme);
         spLanguage = new Spinner(this);
         spLanguage.setAdapter(adapter(new ArrayList<>(Arrays.asList(getResources().getStringArray(R.array.language_labels)))));
         spLanguage.setSelection(Math.max(0, indexOf(LANGUAGES, Prefs.language(this))), false);
@@ -602,6 +614,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         v.setText(t);
         v.setTextSize(17);
         v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTextColor(accentColor());
         v.setPadding(0, dp(18), 0, dp(2));
         return v;
     }
@@ -680,6 +693,17 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
 
     private int hintColor() {
         return isDark() ? 0xCCFFF6E5 : 0xB33A2A00;
+    }
+
+    /** Akzentfarbe des gewaehlten Farbschemas. */
+    private int accentColor() {
+        switch (Prefs.colorScheme(this)) {
+            case 1: return Color.rgb(0x29, 0x80, 0xD9); // Blau
+            case 2: return Color.rgb(0x2E, 0xA3, 0x6B); // Gruen
+            case 3: return Color.rgb(0x8E, 0x68, 0xC8); // Violett
+            case 4: return Color.rgb(0xE0, 0x6C, 0x45); // Orange
+            default: return Color.rgb(0xC0, 0x91, 0x32); // Gold
+        }
     }
 
     private static final int CTX_MAX_K = 64;
