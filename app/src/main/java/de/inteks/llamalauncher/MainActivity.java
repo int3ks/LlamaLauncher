@@ -554,7 +554,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         c.addView(title(getString(R.string.title_app)));
         spColorScheme = new Spinner(this);
         spColorScheme.setAdapter(adapter(new ArrayList<>(Arrays.asList(getResources().getStringArray(R.array.color_scheme_labels)))));
-        spColorScheme.setSelection(Math.max(0, Math.min(4, Prefs.colorScheme(this))), false);
+        spColorScheme.setSelection(Math.max(0, Math.min(11, Prefs.colorScheme(this))), false);
         spColorScheme.setOnItemSelectedListener(new SimpleSelect(() -> {
             int selected = spColorScheme.getSelectedItemPosition();
             if (selected != Prefs.colorScheme(this)) {
