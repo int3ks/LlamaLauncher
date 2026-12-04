@@ -198,12 +198,9 @@
         <item>4 – sehr ausführlich</item>
     </string-array>
     <string name="label_color_scheme">Farbschema</string>
-    <string name="hint_color_scheme">Ändert die Akzentfarbe von Überschriften und App-Titel. Wird nach dem Neuaufbau der Oberfläche angewendet.</string>
+    <string name="hint_color_scheme">Ändert Hintergrund, Flächen, Eingabefelder, Schaltflächen und Textfarben der gesamten App.</string>
     <string-array name="color_scheme_labels">
-        <item>Gold (Standard)</item>
-        <item>Blau</item>
-        <item>Grün</item>
-        <item>Violett</item>
-        <item>Orange</item>
+        <item>Gold – Hell (Standard)</item><item>Blau – Hell</item><item>Grün – Hell</item><item>Violett – Hell</item><item>Orange – Hell</item>
+        <item>Mitternacht</item><item>Graphit</item><item>Ozean – Dunkel</item><item>Wald – Dunkel</item><item>Pflaume – Dunkel</item><item>Rosé – Hell</item><item>Türkis – Hell</item>
     </string-array>
 </resources>
