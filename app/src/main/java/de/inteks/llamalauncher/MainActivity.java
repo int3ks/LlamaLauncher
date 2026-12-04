@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -172,6 +173,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         features = Prefs.features(this);
         View root = buildUi();
         setContentView(root);
+        applyAppTheme(root);
         applyEdgeToEdgeInsets(root);
         registerBack();
         TermuxResultReceiver.setListener(this);
@@ -197,6 +199,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         resumed = true;
         TermuxResultReceiver.setListener(this);
         refreshSetup();
+        applyAppTheme(findViewById(android.R.id.content));
         if (!features.known && TermuxBridge.isTermuxInstalled(this) && TermuxBridge.hasRunCommandPermission(this)
                 && checkMessage.isEmpty()) {
             runCheck();
@@ -615,6 +618,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         v.setTextSize(17);
         v.setTypeface(Typeface.DEFAULT_BOLD);
         v.setTextColor(accentColor());
+        v.setTag("theme_title");
         v.setPadding(0, dp(18), 0, dp(2));
         return v;
     }
@@ -624,6 +628,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         v.setText(t);
         v.setTextSize(13);
         v.setTextColor(hintColor());
+        v.setTag("theme_hint");
         return v;
     }
 
@@ -666,7 +671,7 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), dp(6), dp(8), dp(6));
-        if (fieldCount++ % 2 == 0) row.setBackgroundColor(0x1A808080); // halbtransparentes Grau: passt zu hell und dunkel
+        if (fieldCount++ % 2 == 0) row.setBackgroundColor(surfaceAltColor());
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.setPadding(0, 0, dp(12), 0);
@@ -681,28 +686,91 @@ public class MainActivity extends Activity implements TermuxResultReceiver.Liste
         parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    private boolean isDark() {
-        return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    // Vollstaendige App-Farbpalette: Hintergrund, Flaechen, Felder, Text und Akzent.
+    private static final int[][] THEMES = {
+            {0xFFFFFDF7,0xFFFFF6E5,0xFFFFFFFF,0xFF332B1B,0xFF756A55,0xFFC09132}, // Gold
+            {0xFFF3F8FF,0xFFE5F0FF,0xFFFFFFFF,0xFF172B45,0xFF60758F,0xFF2878C8}, // Blau
+            {0xFFF2FAF5,0xFFE2F2E8,0xFFFFFFFF,0xFF193A29,0xFF5C7968,0xFF258653}, // Gruen
+            {0xFFF8F4FF,0xFFEDE5FA,0xFFFFFFFF,0xFF302344,0xFF756487,0xFF8055B8}, // Violett
+            {0xFFFFF6F0,0xFFFFE9DC,0xFFFFFFFF,0xFF472B1E,0xFF896B59,0xFFD76535}, // Orange
+            {0xFF101722,0xFF1B2736,0xFF243346,0xFFEAF1FA,0xFFA8B7CA,0xFF68A7FF}, // Midnight
+            {0xFF17191D,0xFF24272D,0xFF30343C,0xFFF0F1F3,0xFFADB3BD,0xFFB7C0CE}, // Graphite
+            {0xFF0D1C24,0xFF16313D,0xFF204453,0xFFE5F5FA,0xFFA4C5D0,0xFF36B7D4}, // Ocean
+            {0xFF101F19,0xFF1B3428,0xFF254635,0xFFE8F5EC,0xFFA9C9B4,0xFF58B879}, // Forest
+            {0xFF201629,0xFF33223E,0xFF443052,0xFFF5EAFB,0xFFC7ACD1,0xFFC18AE0}, // Plum
+            {0xFFFFF4F6,0xFFFFE5EA,0xFFFFFFFF,0xFF45212B,0xFF8A6570,0xFFD94F78}, // Rose
+            {0xFFF0FAF9,0xFFDDF2EF,0xFFFFFFFF,0xFF173B39,0xFF5C807D,0xFF168F86}  // Teal
+    };
+
+    private int themeValue(int column) {
+        int index = Math.max(0, Math.min(THEMES.length - 1, Prefs.colorScheme(this)));
+        return THEMES[index][column];
+    }
+    private int backgroundColor() { return themeValue(0); }
+    private int surfaceColor() { return themeValue(1); }
+    private int surfaceAltColor() { return themeValue(2); }
+    private int labelColor() { return themeValue(3); }
+    private int hintColor() { return themeValue(4); }
+    private int accentColor() { return themeValue(5); }
+    private boolean isDark() { return Prefs.colorScheme(this) >= 5 && Prefs.colorScheme(this) <= 9; }
+
+    private void applyAppTheme(View root) {
+        if (root == null) return;
+        root.setBackgroundColor(backgroundColor());
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof WebView) continue; // llama.cpp Web-UI behaelt ihr eigenes Theme
+                if (child instanceof ViewGroup) {
+                    child.setBackgroundColor(surfaceColor());
+                    applyThemeChildren((ViewGroup) child);
+                } else {
+                    styleThemeView(child);
+                }
+            }
+        }
     }
 
-    /** Beschriftung: dunkel = helles Pastellgelb, hell = dunkles Braun. */
-    private int labelColor() {
-        return isDark() ? 0xFFFFF6E5 : 0xFF3A2A00;
+    private void applyThemeChildren(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof WebView) continue;
+            if (child instanceof ViewGroup) {
+                child.setBackgroundColor(surfaceColor());
+                applyThemeChildren((ViewGroup) child);
+            } else {
+                styleThemeView(child);
+            }
+        }
     }
 
-    private int hintColor() {
-        return isDark() ? 0xCCFFF6E5 : 0xB33A2A00;
-    }
-
-    /** Akzentfarbe des gewaehlten Farbschemas. */
-    private int accentColor() {
-        switch (Prefs.colorScheme(this)) {
-            case 1: return Color.rgb(0x29, 0x80, 0xD9); // Blau
-            case 2: return Color.rgb(0x2E, 0xA3, 0x6B); // Gruen
-            case 3: return Color.rgb(0x8E, 0x68, 0xC8); // Violett
-            case 4: return Color.rgb(0xE0, 0x6C, 0x45); // Orange
-            default: return Color.rgb(0xC0, 0x91, 0x32); // Gold
+    private void styleThemeView(View view) {
+        if (view instanceof Button) {
+            Button button = (Button) view;
+            button.setBackgroundTintList(ColorStateList.valueOf(accentColor()));
+            button.setTextColor(isDark() ? 0xFF101820 : 0xFFFFFFFF);
+        } else if (view instanceof EditText) {
+            EditText edit = (EditText) view;
+            edit.setTextColor(labelColor());
+            edit.setHintTextColor(hintColor());
+            edit.setBackgroundTintList(ColorStateList.valueOf(accentColor()));
+        } else if (view instanceof Spinner) {
+            view.setBackgroundTintList(ColorStateList.valueOf(accentColor()));
+        } else if (view instanceof CheckBox) {
+            CheckBox check = (CheckBox) view;
+            check.setTextColor(labelColor());
+            check.setButtonTintList(ColorStateList.valueOf(accentColor()));
+        } else if (view instanceof SeekBar) {
+            SeekBar seek = (SeekBar) view;
+            seek.setProgressTintList(ColorStateList.valueOf(accentColor()));
+            seek.setThumbTintList(ColorStateList.valueOf(accentColor()));
+        } else if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            Object tag = text.getTag();
+            if ("theme_title".equals(tag)) text.setTextColor(accentColor());
+            else if ("theme_hint".equals(tag)) text.setTextColor(hintColor());
+            else text.setTextColor(labelColor());
         }
     }
 
